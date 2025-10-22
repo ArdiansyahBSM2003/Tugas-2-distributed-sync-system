@@ -1,0 +1,170 @@
+openapi: 3.0.0
+info:
+  title: Distributed Sync System API
+  version: 1.0.0
+  description: REST API for distributed synchronization primitives
+
+servers:
+  - url: http://localhost:8000
+    description: Lock Manager
+  - url: http://localhost:8001
+    description: Queue Node
+  - url: http://localhost:8002
+    description: Cache Node
+
+paths:
+  /status:
+    get:
+      summary: Get node status
+      responses:
+        '200':
+          description: Node status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  node_id:
+                    type: string
+                  state:
+                    type: string
+                  term:
+                    type: integer
+                  is_leader:
+                    type: boolean
+
+  /metrics:
+    get:
+      summary: Get node metrics
+      responses:
+        '200':
+          description: Performance metrics
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /lock/acquire:
+    post:
+      summary: Acquire a distributed lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resource_id:
+                  type: string
+                lock_type:
+                  type: string
+                  enum: [shared, exclusive]
+                requester:
+                  type: string
+      responses:
+        '200':
+          description: Lock acquired
+        '403':
+          description: Not leader
+        '409':
+          description: Lock conflict or deadlock
+
+  /lock/release:
+    post:
+      summary: Release a distributed lock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                resource_id:
+                  type: string
+                requester:
+                  type: string
+      responses:
+        '200':
+          description: Lock released
+
+  /cache/{key}:
+    get:
+      summary: Get cached value
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cache hit
+        '404':
+          description: Cache miss
+    
+    post:
+      summary: Set cached value
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                value:
+                  type: string
+      responses:
+        '200':
+          description: Value cached
+    
+    delete:
+      summary: Delete cached value
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Value deleted
+
+  /queue/{queue_name}/push:
+    post:
+      summary: Push message to queue
+      parameters:
+        - name: queue_name
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Message pushed
+
+  /queue/{queue_name}/pop:
+    post:
+      summary: Pop message from queue
+      parameters:
+        - name: queue_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Message popped
+        '404':
+          description: Queue empty
